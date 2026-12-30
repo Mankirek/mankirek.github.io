@@ -110,17 +110,19 @@ const HAND = (() => {
     const ref = [...out, ...ok.slice(0, 3)].map(n => n.W * n.L).sort((a, b) => a - b), md = ref[ref.length >> 1], top = ok.slice(0, 3).reduce((a, n) => a + n.cf * n.sol, 0) / Math.max(1, Math.min(3, ok.length));
     ok.filter(n => n.cf * n.sol > top * .66 && n.W * n.L > md * .3 && n.W * n.L < md * 2.6).slice(0, 10 - out.length).sort((a, b) => a.x - b.x).forEach(n => out.push({ x: n.x, y: n.y, a: n.a, W: n.W, L: Math.min(n.L, n.W * 2.6), f: out.length % 5, cf: n.cf, loose: true }))
   }
+  /* which way does it point? look at it at four turns */
+  async function aim(src, n) {
+    const x = n.x + Math.cos(n.a) * n.L / 2, y = n.y + Math.sin(n.a) * n.L / 2, h = 1.35 * Math.max(n.L, n.W), s = (await Promise.all([0, 1, 2, 3].map(i => peek(src, x, y, n.a + i * Math.PI / 2, h, 'up')))).map(o => o.z[0]), k = n.L > n.W * 1.16 ? [0, 2] : [0, 1, 2, 3]; let b = k[0]; for (const i of k) if (s[i] > s[b]) b = i;
+    return { turn: b * Math.PI / 2, up: s[b] - Math.max(...k.filter(i => i != b).map(i => s[i])) }
+  }
   /* look again, centred, at several turns; then point the nail away from the finger it sits on */
   async function settle(src, n, at) {
     const X = n.x + Math.cos(n.a) * n.L / 2, Y = n.y + Math.sin(n.a) * n.L / 2, D = Math.max(n.L, n.W) / .68; let best = null;
     for (const m of await Promise.all([0, 1, 2, 3].map(i => refine(src, X, Y, i * Math.PI / 4 - Math.PI / 2, D)))) { if (!m || m.edge || m.sol < .62 || m.sol > .97) continue; const r = m.L / m.W; if (r < .8 || r > 2.8) continue; m.q = m.cf * m.sol + Math.min(r, 1.4); if (!best || m.q > best.q) best = m }
     if (!best || best.cf < 3) return null;
-    const u = [Math.cos(best.a), Math.sin(best.a)], q = [-u[1], u[0]], cx = best.x + u[0] * best.L / 2, cy = best.y + u[1] * best.L / 2, P = (al, ac) => at(cx + u[0] * al + q[0] * ac, cy + u[1] * al + q[1] * ac);
-    const skin = c => c && c[0] > 50 && c[0] > c[2] * 1.08 && c[0] >= c[1] ? 1 : 0; let s = [0, 0, 0, 0];
-    for (const d of [.75, 1, 1.3, 1.7, 2.1]) for (const e of [-.3, 0, .3]) { const l = best.L * d, w = best.W * e; s[0] += skin(P(-l, w)); s[1] += skin(P(l, w)); s[2] += skin(P(w, l)); s[3] += skin(P(w, -l)) }
-    let turn = 0; if (s[1] > s[0] + 1) turn = Math.PI; if (best.L / best.W < 1.1 && Math.max(s[2], s[3]) > Math.max(s[0], s[1]) + 4) turn = s[2] > s[3] ? -Math.PI / 2 : Math.PI / 2;
-    if (Math.max(...s) < 5) return null;
-    if (turn) { const m = await refine(src, cx, cy, best.a + turn, D); if (m && !m.edge) return m }
+    const u = [Math.cos(best.a), Math.sin(best.a)], cx = best.x + u[0] * best.L / 2, cy = best.y + u[1] * best.L / 2, P = (al, ac) => at(cx + u[0] * al - u[1] * ac, cy + u[1] * al + u[0] * ac);
+    const skin = c => c && c[0] > 50 && c[0] > c[2] * 1.08 && c[0] >= c[1] ? 1 : 0; let s = 0; for (const d of [.75, 1, 1.3, 1.7]) for (const t of [0, 1, 2, 3, 4, 5, 6, 7]) s += skin(P(Math.cos(t * Math.PI / 4) * best.L * d, Math.sin(t * Math.PI / 4) * best.L * d)); if (s < 6) return null;
+    const v = await aim(src, best); if (v.turn) { const m = await refine(src, cx, cy, best.a + v.turn, D); if (m && !m.edge) return { ...m, up: v.up } } best.up = v.up;
     return best
   }
   /* Nails of one hand are a family. One far smaller than its sisters is a drawing on the nail, or a shine, and not the nail: look again at the size it should be. */
@@ -164,5 +166,8 @@ const HAND = (() => {
     const slim = md(L.flatMap((p, hi) => [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]].flatMap((k, i) => { const n = all.find(n => n.hi == hi && n.f == i + 1 && n.cf), d = (a, b) => Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]), s = d(k[0], k[1]) + d(k[1], k[2]) + d(k[2], k[3]), t = d(k[0], k[3]); return n && t > s * .95 ? [t / n.W] : [] })));
     return { slim, nails: all.map(({ hi, j, jx, jy, D, n: _, sol, edge, ...n }) => n), hands: L.length }
   }
-  return { load, find, refine, trace }
+  /* live video: the same hand is followed from frame to frame instead of searched for each time */
+  const video = async on => { H.setOptions({ staticImageMode: !on, maxNumHands: on ? 1 : 2, minDetectionConfidence: on ? .5 : .4, minTrackingConfidence: .5 }); H.reset(); await H.initialize() };
+  const joints = async c => { last = null; await H.send({ image: c }); const p = last?.multiHandLandmarks?.[0]; return p ? { p: p.map(q => [q.x * c.width, q.y * c.height]), right: last.multiHandedness?.[0]?.label == 'Right' } : null };
+  return { load, find, refine, trace, video, joints }
 })();

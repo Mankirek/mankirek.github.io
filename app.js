@@ -56,7 +56,7 @@ function compose(w, h) {
 }
 let bd; function backdrop(g, w, h) { if (V.x <= 0 && V.y <= 0 && V.x + photo.width * V.s >= w && V.y + photo.height * V.s >= h) return; if (bd?.of != photo) { bd = canvas(20, 26); bd.of = photo; const q = bd.getContext('2d'); q.imageSmoothingQuality = 'high'; const z = canvas(120, 156); z.getContext('2d').drawImage(photo, 0, 0, 120, 156); q.drawImage(z, 0, 0, 20, 26) } g.imageSmoothingEnabled = true; g.drawImage(bd, 1, 1, 18, 24, 0, 0, w, h); g.fillStyle = '#120a0a70'; g.fillRect(0, 0, w, h) }
 function paint() {
-  if (!photo) return; const r = cv.getBoundingClientRect(), p = Math.min(2.5, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * p), h = Math.round(r.height * p); if (cv.width != w || cv.height != h) { cv.width = w; cv.height = h; V.free = false; need = 1 } V.p = p;
+  if (!photo || LIVE.on) return; const r = cv.getBoundingClientRect(), p = Math.min(2.5, devicePixelRatio || 1); if (!r.width) return; const w = Math.round(r.width * p), h = Math.round(r.height * p); if (cv.width != w || cv.height != h) { cv.width = w; cv.height = h; V.free = false; need = 1 } V.p = p;
   if (anim) { const t = clamp((performance.now() - anim.t) / 300, 0, 1), e = 1 - (1 - t) ** 3; for (const k of ['s', 'x', 'y']) V[k] = mix(anim.a[k], anim.b[k], e); if (t >= 1) { anim = null; need = 1 } else tick() } else if (!V.free && !drag) { const g = goal(w, h, p); if (Math.abs(g.s - V.s) + Math.abs(g.x - V.x) + Math.abs(g.y - V.y) > .5) { Object.assign(V, g); need = 1 } }
   const moving = anim || pan; if (need && !moving) compose(w, h);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingQuality = 'high';
@@ -100,7 +100,7 @@ async function addNail(a, b, l) {
   push(); const an = Math.atan2(b[1] - a[1], b[0] - a[0]); let n = null; try { n = await HAND.refine(photo, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, an, l / .68); if (n && n.L > l * .6 && n.L < l * 1.5) n = await HAND.trace(photo, n) || n; else n = null } catch { } n ||= { x: a[0], y: a[1], a: an, W: l * .8, L: l };
   nails.push({ x: n.x, y: n.y, a: n.a, W: n.W, L: n.L, t: n.t, polished: n.polished, f: nails.length % 5 }); sel = nails.length - 1; readLight(); say('تمام، ضبطيه بالنقاط إذا بدك.'); sync(); reframe(); fresh()
 }
-function fixUI() { $('bar').hidden = fix; $('fixbar').hidden = !fix; $('fixbar').innerHTML = `<button class="pill go" data-x="ok">خلصت</button><button class="pill" data-x="add">زيدي ظفر</button>${sel >= 0 ? '<button class="pill" data-x="flip">اقلبيه</button><button class="pill" data-x="del">احذفيه</button>' : ''}` }
+function fixUI() { bars(); $('fixbar').innerHTML = `<button class="pill go" data-x="ok">خلصت</button><button class="pill" data-x="add">زيدي ظفر</button>${sel >= 0 ? '<button class="pill" data-x="flip">اقلبيه</button><button class="pill" data-x="del">احذفيه</button>' : ''}` }
 $('fixbar').onclick = e => { const x = e.target.dataset.x; if (!x) return; if (x == 'ok') { fix = adding = false; sel = -1; readLight(); say(''); fresh() } if (x == 'add') { adding = true; sel = -1; say('اسحبي خط من أول الظفر (جهة الجلد) لآخره.', 0) } if (x == 'flip') { push(); const n = nails[sel]; n.x += Math.cos(n.a) * n.L; n.y += Math.sin(n.a) * n.L; n.a += Math.PI; n.t = null } if (x == 'del') { push(); nails.splice(sel, 1); own = Object.fromEntries(Object.entries(own).filter(([i]) => i != sel).map(([i, v]) => [i > sel ? i - 1 : i, v])); sel = -1 } fixUI(); sync(); need = 1; reframe() };
 $('fix').onclick = () => { fix = true; say('اكبسي على الظفر اللي بدك تضبطيه، بعدين حرّكيه أو اسحبي النقاط.', 7000); fixUI(); sync(); reframe() };
 
@@ -116,7 +116,7 @@ async function look(c) {
   let res = { nails: [] }, err;
   try { busy('عم نلاقي أظافرك', prog < 1 ? 'أول مرة بتاخد وقت أطول لأنه بيحمّل الذكاء الاصطناعي. صورتك بتضل على جهازك.' : 'صورتك بتضل على جهازك.', prog); await warm(); await new Promise(r => setTimeout(r, 40)); res = await HAND.find(c) } catch (e) { err = e; console.error(e) }
   if (err?.net) { busy('النت قطع قبل ما يكمل التحميل', 'صورتك لسا موجودة.'); $('lp').parentNode.hidden = true; $('again').hidden = false; $('again').onclick = () => look(c); return }
-  start(c, res.nails); real = true; busy(''); suit = nails.length ? SUITS.read(c, nails, res.slim) : null; me();
+  start(c, res.nails); real = true; bars(); busy(''); suit = nails.length ? SUITS.read(c, nails, res.slim) : null; me();
   if (nails.length) say(`لقينا ${nails.length > 10 ? nails.length + ' ظفر' : nails.length > 2 ? nails.length + ' أظافر' : nails.length == 2 ? 'ظفرين' : 'ظفر واحد'}${suit ? '، ورتبنالك اللي بيناسب إيدك' : ''}. إذا في ظفر مش مزبوط اكبسي «ضبط».`, 8000);
   else { fix = true; adding = true; say(err ? 'الذكاء الاصطناعي ما اشتغل على جهازك. حددي أظافرك بإيدك: اسحبي من أول الظفر لآخره.' : 'ما بينت الأظافر. صوري ظهر إيدك بضو أقوى، أو حدديها: اسحبي من أول الظفر لآخره.', 0); fixUI(); sync(); reframe() }
 }
@@ -132,12 +132,32 @@ async function copyFrom(blob) {
 const nap = ms => new Promise(r => setTimeout(r, ms));
 function start(c, N) { photo = c; nails = N; own = {}; sel = -1; hist = []; $('undo').disabled = true; fix = adding = false; Object.assign(V, { whole: false, free: false }); $('zoom').setAttribute('aria-pressed', false); light = { x: -.3, y: -.5 }; readLight(); LT = null; anim = null; fixUI(); sync(); dirty(); fresh() }
 const touch = matchMedia('(pointer:coarse)').matches; let stream;
-$('shoot').onclick = async () => {
+$('shoot').onclick = async () => { if (LIVE.on) await unlive(false);
   warm().catch(() => { }); if (touch || !navigator.mediaDevices?.getUserMedia) return $('cam').click();
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } }); $('vid').srcObject = stream; $('live').showModal(); await $('vid').play() } catch { say('الكاميرا مش متاحة هون. اختاري صورة من جهازك.', 6000); $('file').click() }
 };
+/* ---- live camera ---- */
+const canLive = !!navigator.mediaDevices?.getUserMedia && !window.claude && !/Instagram|FBAN|FBAV|TikTok|musical_ly|Bytedance|Snapchat|; wv\)/i.test(navigator.userAgent), bars = () => { const l = LIVE.on; $('bar').hidden = fix || l; $('fixbar').hidden = !fix || l; $('livebar').hidden = !l; $('bar').classList.toggle('real', real || !canLive); $('go').hidden = !canLive || real; $('go2').hidden = !canLive || !real || l; for (const i of ['undo', 'zoom', 'save']) $(i).hidden = l };
+async function goLive() {
+  if (LIVE.on) return; const eye = $('eye'); let st; warm().catch(() => { });
+  try { st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } } }) } catch (e) { return say(e?.name == 'NotAllowedError' ? 'اسمحي للموقع يستعمل الكاميرا، وجربي كمان مرة.' : 'الكاميرا المباشرة مش متاحة هون. صوّري إيدك بدالها.', 7000) }
+  const off = () => { st.getTracks().forEach(t => t.stop()); eye.srcObject = null };
+  try { busy('عم نشغل الكاميرا', prog < 1 ? 'أول مرة بتاخد وقت أطول لأنه بيحمّل الذكاء الاصطناعي. الفيديو بضل على جهازك.' : 'الفيديو بضل على جهازك.', prog); eye.srcObject = st; await eye.play(); await warm(); await HAND.video(true) }
+  catch (e) { console.error(e); off(); if (e?.net) { busy('النت قطع قبل ما يكمل التحميل'); $('lp').parentNode.hidden = true; $('again').hidden = false; $('again').onclick = goLive } else { busy(''); say('ما اشتغلت الكاميرا المباشرة. صوّري إيدك بدالها.', 7000) } return }
+  busy(''); stream = st; sel = -1; fix = adding = false; anim = null; const r = cv.getBoundingClientRect(), p = Math.min(1.75, devicePixelRatio || 1); cv.width = Math.round(r.width * p); cv.height = Math.round(r.height * p); let tip = '';
+  LIVE.start(eye, (G, N, env, slot) => {
+    const w = cv.width, h = cv.height, s = Math.max(w / G.width, h / G.height), x = (w - G.width * s) / 2, y = (h - G.height * s) / 2; cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingQuality = 'medium'; cx.drawImage(G, x, y, G.width * s, G.height * s); cx.setTransform(s, 0, 0, s, x, y);
+    if (env) for (const n of N.sort((a, b) => a.y - b.y)) GLN.ok ? GLN.draw(cx, n, forNail(des, n.f), n.f, env, s, 1.05, slot(n.f)) : NAIL.plain(cx, n, forNail(des, n.f), n.f, env, s);
+    const t = !LIVE.hand ? 'وجّهي الكاميرا على ظهر إيدك، والأصابع مفتوحة.' : !N.length ? 'قرّبي شوي، وخلي الأظافر باينة للكاميرا.' : ''; if (t != tip) { tip = t; say(t, 0) }
+  }); bars(); sync(); say('وجّهي الكاميرا على ظهر إيدك، والأصابع مفتوحة.', 0)
+}
+async function unlive(shot) {
+  if (!LIVE.on) return; const eye = $('eye'); let c = null; if (shot && eye.videoWidth) { c = canvas(eye.videoWidth, eye.videoHeight); c.getContext('2d').drawImage(eye, 0, 0) }
+  LIVE.stop(); stream?.getTracks().forEach(t => t.stop()); stream = null; eye.srcObject = null; say(''); cv.width = 1; bars(); if (c) busy('عم نلاقي أظافرك'); await nap(60); await HAND.video(false).catch(() => { }); if (c) await look(c); else { V.free = false; need = 1; dirty() }
+}
+$('go').onclick = $('go2').onclick = goLive; $('grab').onclick = () => unlive(true); $('off').onclick = () => unlive(false); document.addEventListener('visibilitychange', () => { if (document.hidden) unlive(false) });
 const stop = () => { stream?.getTracks().forEach(t => t.stop()); stream = null; $('vid').srcObject = null; if ($('live').open) $('live').close() };
-$('noc').onclick = stop; $('live').addEventListener('close', () => stream && stop());
+$('noc').onclick = stop; $('live').addEventListener('close', () => stream && !LIVE.on && stop());
 $('snap').onclick = () => { const v = $('vid'); if (!v.videoWidth) return; const c = canvas(v.videoWidth, v.videoHeight); c.getContext('2d').drawImage(v, 0, 0); stop(); c.toBlob(use, 'image/jpeg', .95) };
 $('pick').onclick = () => { warm().catch(() => { }); $('file').click() };
 for (const [i, go] of [['cam', use], ['file', use], ['ref', copyFrom]]) $(i).onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) go(f) }; $('lift').onclick = () => { warm().catch(() => { }); $('ref').click() };
@@ -255,5 +275,5 @@ document.fonts?.load('700 40px "Aref Ruqaa"', 'ح').catch(() => { });
 window.claude?.hot?.snapshot?.(() => ({ des, mood, room })); window.claude?.hot?.ready?.(d => { if (d?.des) { des = old(d.des); if (photo) { sync(); dirty() } } });
 /* on its own address the site keeps itself on the phone: opens at once next time, and without internet */
 if (WEB && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { });
-window.__t = { copyFrom, suit: () => suit, size: () => [photo.width, photo.height], use, st: () => ({ nails, env, light, V: { ...V }, des }), set: d => { sel = -1; set(d) }, start };
+window.__t = { goLive, unlive, copyFrom, suit: () => suit, size: () => [photo.width, photo.height], use, st: () => ({ nails, env, light, V: { ...V }, des }), set: d => { sel = -1; set(d) }, start };
 }
