@@ -16,7 +16,7 @@ try:
     def shot(n):open(out+n,'wb').write(base64.b64decode(q('GET',S+'/screenshot')))
     q('POST',S+'/url',{'url':U});time.sleep(9);print('ua',js('return navigator.userAgent'));print('graphics',js('return GLN.ok'),'webgl2',js("return !!document.createElement('canvas').getContext('webgl2')"),'cards',js("return document.querySelectorAll('.d').length"));shot('k0.png')
     print('found',aj("const cb=arguments[0];(async()=>{const t=performance.now();const b=await(await fetch('hand.jpg'+VER)).blob();await __t.use(b);return [__t.st().nails.length,Math.round(performance.now()-t),document.getElementById('msg').textContent,document.getElementById('lt').textContent]})().then(cb,e=>cb('ERR '+e+' '+(e&&e.stack)))"));time.sleep(6);shot('k1.png')
-    js("document.getElementById('wish').value='كحلي ونجوم ذهب';document.getElementById('wishgo').click()");time.sleep(6);shot('k2.png')
+    js("document.getElementById('wish').value='navy with gold stars';document.getElementById('wishgo').click()");time.sleep(6);shot('k2.png')
     print('live button hidden',js("return document.getElementById('go').hidden"),'copy',aj("const cb=arguments[0];(async()=>{const b=await(await fetch('hand.jpg'+VER)).blob();await __t.copyFrom(b);const d=__t.st().des;return [d.art,d.shape,d.len,d.c]})().then(cb,e=>cb('ERR '+e+' '+(e&&e.stack)))"));time.sleep(4);shot('k4.png')
     js("document.getElementById('save').click()");time.sleep(4);print('save open',js("return document.getElementById('out').open"),js("return [document.getElementById('share').hidden,document.getElementById('dl').hidden,document.getElementById('outp').textContent]"));shot('k3.png')
 finally:

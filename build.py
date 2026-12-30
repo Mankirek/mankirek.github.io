@@ -16,30 +16,30 @@ fresh('app');copy('app',JS+['hand.jpg','inflate.js']+FONT+LIGHT);shutil.copytree
 fresh('web');copy('web',JS+['hand.jpg','inflate.js']+FONT+LIGHT);shutil.copytree('ai-web','web/ai')
 for f in sorted(os.listdir('extra')):shutil.copyfile('extra/'+f,'web/'+f)
 h=cut(page,'web','app');v=hashlib.sha256()
-for f in JS+['hand.jpg','inflate.js']+LIGHT:v.update(open(f'web/{f}','rb').read())
+for f in JS+['hand.jpg','inflate.js','manifest.webmanifest']+LIGHT:v.update(open(f'web/{f}','rb').read())
 v.update(h.encode());v=v.hexdigest()[:8]
 CSP="default-src 'none';script-src 'self' 'wasm-unsafe-eval' blob:;style-src 'self' 'unsafe-inline';img-src 'self' blob: data:;font-src 'self';connect-src 'self' blob:;worker-src 'self';manifest-src 'self';media-src blob:;base-uri 'none';form-action 'none'"
-D='صوّري إيدك وجربي عليها أي شكل ولون ورسمة، قبل ما تروحي عالصالون.'
+D='Photograph your hand and try any nail shape, color and art on it, before you go to the salon.'
 head=f'''<meta http-equiv="Content-Security-Policy" content="{CSP}">
-<title>مناكيرك | جربي المناكير على إيدك</title>
+<title>Mankirek | Try a manicure on your own hand</title>
 <meta name="description" content="{D}">
 <link rel="canonical" href="{SITE}">
-<meta property="og:type" content="website"><meta property="og:locale" content="ar_JO"><meta property="og:site_name" content="مناكيرك"><meta property="og:title" content="مناكيرك"><meta property="og:description" content="{D}"><meta property="og:url" content="{SITE}"><meta property="og:image" content="{SITE}share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1a1112"><meta name="apple-mobile-web-app-title" content="مناكيرك"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preload" href="fonts/alexandria-ar.woff2" as="font" type="font/woff2" crossorigin>'''
-h=h.replace('<title>مناكيرك</title>',head,1).replace('<html lang="ar" dir="rtl">',f'<html lang="ar" dir="rtl" data-web data-v="?v={v}">',1)
+<meta property="og:type" content="website"><meta property="og:locale" content="en_US"><meta property="og:site_name" content="Mankirek"><meta property="og:title" content="Mankirek"><meta property="og:image:alt" content="The same hand with gold foil, French and red nails"><meta property="og:description" content="{D}"><meta property="og:url" content="{SITE}"><meta property="og:image" content="{SITE}share.jpg?v=%V%"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1a1112"><meta name="apple-mobile-web-app-title" content="Mankirek"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest?v=%V%"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/alexandria-la.woff2" as="font" type="font/woff2" crossorigin>'''
+h=h.replace('<title>Mankirek</title>',head.replace('%V%',v),1).replace('<html lang="en">',f'<html lang="en" data-web data-v="?v={v}">',1)
 h=re.sub(r'<script src="(\w+\.js)">',rf'<script src="\1?v={v}">',h);open('web/index.html','w').write(h)
-small=['./']+[f'{f}?v={v}' for f in JS+['hand.jpg']+LIGHT]+FONT+['manifest.webmanifest','icon-192.png']
+small=['./']+[f'{f}?v={v}' for f in JS+['hand.jpg','manifest.webmanifest']+LIGHT]+FONT+['icon-192.png']
 sw=open(f'{S}/sw.js').read().replace('%V%',v).replace('/*FILES*/',', '.join(json.dumps(f) for f in small));open('web/sw.js','w').write(sw)
 for r,_,F in os.walk('.'):
     if r.startswith(('./web','./app')):
         for f in F:os.chmod(os.path.join(r,f),0o644)
 # ---- moved: what stays at the old address once the site has its own, so links already sent keep working
 fresh('moved');open('moved/index.html','w').write(f'''<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مناكيرك</title>
-<meta http-equiv="refresh" content="0;url={SITE}"><link rel="canonical" href="{SITE}"><meta property="og:title" content="مناكيرك"><meta property="og:description" content="{D}"><meta property="og:image" content="{SITE}share.jpg">
-</head><body style="font:18px/1.6 Tahoma,sans-serif;text-align:center;padding:40px 20px"><p>مناكيرك صار إله عنوان لحاله.</p><p><a href="{SITE}">افتحي مناكيرك</a></p></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mankirek</title>
+<meta http-equiv="refresh" content="0;url={SITE}"><link rel="canonical" href="{SITE}"><meta property="og:title" content="Mankirek"><meta property="og:description" content="{D}"><meta property="og:image" content="{SITE}share.jpg">
+</head><body style="font:18px/1.6 Tahoma,sans-serif;text-align:center;padding:40px 20px"><p>Mankirek has its own address now.</p><p><a href="{SITE}">Open Mankirek</a></p></body></html>
 ''')
 open('moved/sw.js','w').write('''/* The site moved: clear what this address kept on the phone and step aside. Touches only its own store. */
 addEventListener('install', () => skipWaiting());
