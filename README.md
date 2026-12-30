@@ -1,6 +1,6 @@
-# مناكيرك
+# Mankirek
 
-جربي المناكير على إيدك: https://mankirek.github.io/
+Try a manicure on your own hand: https://mankirek.github.io/
 
 A nail try-on site. She photographs her hand, the site finds her nails, and she tries shapes, polishes and drawings on her own photo. Everything runs on her phone; no photo is uploaded.
 
