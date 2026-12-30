@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><body style="margin:0"><canvas id=c width=1024 height=1024></canvas>
+<script src="../src/nails.js"></script><script src="../src/designs.js"></script><script src="../src/rooms.js"></script><script src="../src/gl.js"></script><script>
+onload=async()=>{const c=document.getElementById('c'),g=c.getContext('2d');
+ const base=()=>{const r=g.createRadialGradient(430,330,60,512,512,820);r.addColorStop(0,'#fffaf7');r.addColorStop(1,'#efdfd8');g.fillStyle=r;g.fillRect(0,0,1024,1024)};
+ await GLN.ready('window');base();const p=document.createElement('canvas');p.width=p.height=1024;p.getContext('2d').drawImage(c,0,0);GLN.setPhoto(p,p);
+ g.save();g.translate(512,512);g.rotate(.32);g.translate(-512,-512);
+ GLN.draw(g,{x:512,y:806,a:-Math.PI/2,W:272,L:332,psi:.12,phi:0},{shape:'almond',len:.52,c:['#b0122c','#ffffff','#e8bd62'],finish:'gloss',art:'none',seed:3,sheer:0},2,{k:1.02,t:[1,1,1],hc:[1,1,1],skin:[239,223,216],grain:0,soft:1,light:{x:-.34,y:-.5}},1,1.6);
+ g.restore();window.done=c.toDataURL('image/png')}
+</script>
