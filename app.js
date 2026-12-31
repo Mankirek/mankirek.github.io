@@ -216,6 +216,18 @@ $('tabs').onclick = e => { const k = e.target.id?.slice(2); if (!TABS[k]) return
 const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1 4 4 0 0 1 8 1c0 6-8 11-8 11z"/></svg>', key = d => JSON.stringify([d.shape, d.len, d.c, d.finish, d.art, d.seed, d.pat, d.sheer, d.swap, d.acc, d.txt, d.metal, d.pic]);
 /* designs saved by earlier versions still open; a name saved in Arabic is made again in English */
 const old = d => ({ pat: d.accent ? 'two' : 'all', sheer: 0, ...d, n: /[\u0600-\u06ff]/.test(d.n) ? undefined : d.n, art: ARTS[d.art] ? d.art : 'none' }); let favs = []; try { favs = JSON.parse(localStorage.nailFavs || '[]').map(old) } catch { }
+/* the site moved here from its first address, which sends along, in the link, the designs she saved there: taken once, and only what a design can hold */
+try {
+  if (location.hash.startsWith('#saved=')) {
+    const L = JSON.parse(decodeURIComponent(location.hash.slice(7))), has = (o, k) => Object.keys(o).includes(k), hex = c => /^#[0-9a-f]{6}$/i.test(c); history.replaceState(null, '', location.pathname);
+    if (!localStorage.nailGot) {
+      for (const d of L.slice(0, 200)) if (d && has(SHAPES, d.shape) && has(FIN, d.finish) && d.art != 'pic' && d.c?.length == 3 && d.c.every(hex)) {
+        const e = old({ shape: d.shape, len: clamp(+d.len || 0, 0, 1), c: d.c, finish: d.finish, art: String(d.art), pat: ['two', 'one', 'tones'].includes(d.pat) ? d.pat : 'all', sheer: clamp(+d.sheer || 0, 0, 1), swap: d.swap ? 1 : 0, acc: d.acc == 'glitter' ? 'glitter' : 0, seed: +d.seed || 0, ...(hex(d.metal) && { metal: d.metal }), ...(d.txt && { txt: String(d.txt).slice(0, 10) }) }); if (!favs.some(f => key(f) == key(e))) favs.push(e)
+      }
+      localStorage.nailFavs = JSON.stringify(favs); localStorage.nailGot = 1
+    }
+  }
+} catch { }
 function card(d) {
   const w = document.createElement('article'); w.className = 'd'; w.innerHTML = `<button class="pic"><canvas></canvas><b>${esc(title(d))}</b><span>${esc(sub(d))}</span></button><button class="fav" aria-label="Save this design" aria-pressed="${favs.some(f => key(f) == key(d))}">${HEART}</button>`; w.k = key(d); w.d = d; later(w.querySelector('canvas'), c => cardPic(c, d)); far.observe(w.querySelector('canvas')); w.querySelector('.pic').style.textAlign = 'start';
   w.children[0].onclick = () => { sel = -1; set({ txt: des.txt, n: undefined, metal: undefined, swap: 0, acc: 0, sheer: 0, pat: 'all', ...d }); if (V.free || V.whole) { V.whole = false; $('zoom').setAttribute('aria-pressed', false); reframe() } };
