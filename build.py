@@ -38,7 +38,12 @@ for r,_,F in os.walk('.'):
 # ---- moved: what stays at the old address once the site has its own, so links already sent keep working
 fresh('moved');open('moved/index.html','w').write(f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mankirek</title>
-<meta http-equiv="refresh" content="0;url={SITE}"><link rel="canonical" href="{SITE}"><meta property="og:title" content="Mankirek"><meta property="og:description" content="{D}"><meta property="og:image" content="{SITE}share.jpg">
+<noscript><meta http-equiv="refresh" content="0;url={SITE}"></noscript><link rel="canonical" href="{SITE}"><meta property="og:title" content="Mankirek"><meta property="og:description" content="{D}"><meta property="og:image" content="{SITE}share.jpg">
+<script>/* go to the new address and take along the designs saved here; the new site takes them once */
+(function(){{var f=[],jobs=[];try{{f=JSON.parse(localStorage.nailFavs||'[]').filter(function(d){{return d&&d.art!='pic'}}).slice(0,200)}}catch(e){{}}
+/* first clear what this folder kept on the phone, and nothing of the other site at this address */
+try{{jobs=[navigator.serviceWorker.getRegistration().then(function(r){{return r&&r.scope==new URL('./',location.href).href&&r.unregister()}}),caches.keys().then(function(k){{return Promise.all(k.filter(function(x){{return !x.indexOf('manakir-')}}).map(function(x){{return caches.delete(x)}}))}})]}}catch(e){{}}
+Promise.race([Promise.all(jobs).catch(function(){{}}),new Promise(function(r){{setTimeout(r,800)}})]).then(function(){{location.replace('{SITE}'+(f.length?'#saved='+encodeURIComponent(JSON.stringify(f)):''))}})}})()</script>
 </head><body style="font:18px/1.6 Tahoma,sans-serif;text-align:center;padding:40px 20px"><p>Mankirek has its own address now.</p><p><a href="{SITE}">Open Mankirek</a></p></body></html>
 ''')
 open('moved/sw.js','w').write('''/* The site moved: clear what this address kept on the phone and step aside. Touches only its own store. */
